@@ -1,3 +1,11 @@
 [submodule "Ansible"]
 	path = Ansible
-	url = git@github.com:george-oniceag/Ansible.git
+	url = git@github.com:MyDOME-RO/Ansible.git
+[submodule "Container-Builds/semaphoreui"]
+	path = Container-Builds/semaphoreui
+	url = git@github.com:MyDOME-RO/semaphoreui.git
+	branch = main
+[submodule "k3s-manifests"]
+	path = k3s-manifests
+	url = git@github.com:MyDOME-RO/k3s-manifests.git
+	branch = main
