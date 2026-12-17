@@ -1,3 +1,5 @@
 .ssh
 # MyDOME local SSH credentials
 /.ssh/
+# MyDOME local Ansible Vault passwords
+/.vault/
