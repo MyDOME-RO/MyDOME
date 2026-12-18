@@ -1,0 +1,5 @@
+---
+# Collections are installed in Semaphore, not locally; mock them for linting.
+mock_roles:
+  - fedora.linux_system_roles.sshd
+  - rolehippie.coredns
