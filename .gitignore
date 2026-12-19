@@ -3,3 +3,6 @@
 /.ssh/
 # MyDOME local Ansible Vault passwords
 /.vault/
+# Local GitHub ARC App private keys
+/mydome-k3s-arc.*.private-key.pem
+.githubapikey

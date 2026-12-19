@@ -135,44 +135,10 @@ echo "[INFO] Username: $GIT_USERNAME"
 echo "[INFO] Email: $GIT_EMAIL"
 
 # ------------------------------------------------------------
-# 8. Configure SSH agent
+# 8. Configure initialized Git submodules
 # ------------------------------------------------------------
 
-if command -v ssh-add >/dev/null 2>&1; then
-
-    if [[ "$OS" == "Darwin" ]]; then
-
-        ssh-add --apple-use-keychain "$SSH_KEY" 2>/dev/null \
-            || ssh-add "$SSH_KEY" \
-            || echo "[WARN] Could not add key to SSH agent."
-
-    else
-
-        if [[ -n "${SSH_AUTH_SOCK:-}" ]]; then
-            ssh-add "$SSH_KEY" \
-                || echo "[WARN] Could not add key to SSH agent."
-        else
-            echo "[INFO] No SSH agent detected."
-        fi
-
-    fi
-
-fi
-
-# ------------------------------------------------------------
-# 9. Configure Git submodules
-# ------------------------------------------------------------
-
-echo "[INFO] Initializing Git submodules..."
-
-# Ensure SSH authentication is available during initialization
-
-export GIT_SSH_COMMAND="$SSH_COMMAND"
-
-git -C "$REPO_ROOT" \
-    submodule update --init --recursive
-
-# Apply SSH and Git identity to initialized submodules
+echo "[INFO] Configuring initialized Git submodules..."
 
 export MYDOME_SSH_COMMAND="$SSH_COMMAND"
 export MYDOME_GIT_USERNAME="$GIT_USERNAME"
@@ -195,6 +161,44 @@ git -C "$REPO_ROOT" submodule foreach --recursive '
 '
 
 echo "[INFO] Submodule configuration completed."
+
+SUBMODULE_STATUS="$(git -C "$REPO_ROOT" submodule status --recursive)"
+if grep -q '^-' <<< "$SUBMODULE_STATUS"; then
+    echo "[WARN] Some submodules are not initialized."
+    echo "       Initialize them separately, then rerun this script."
+fi
+
+# ------------------------------------------------------------
+# 9. Unlock and verify SSH authentication
+# ------------------------------------------------------------
+
+if ! command -v ssh-add >/dev/null 2>&1 || [[ -z "${SSH_AUTH_SOCK:-}" ]]; then
+    echo "[ERROR] SSH agent is unavailable. Start an agent and rerun this script."
+    exit 1
+fi
+
+if [[ ! -f "$SSH_PUB" ]] || ! ssh-add -T "$SSH_PUB" >/dev/null 2>&1; then
+    if [[ ! -t 0 ]]; then
+        echo "[ERROR] SSH key is not available in the agent."
+        echo "        Run this script in a terminal to unlock the key."
+        exit 1
+    fi
+    if [[ "$OS" == "Darwin" ]]; then
+        ssh-add --apple-use-keychain "$SSH_KEY" || ssh-add "$SSH_KEY"
+    else
+        ssh-add "$SSH_KEY"
+    fi
+fi
+
+SSH_STATUS=0
+SSH_RESULT="$(ssh -i "$SSH_KEY" -o IdentitiesOnly=yes -o BatchMode=yes \
+    -o ConnectTimeout=10 -T git@github.com 2>&1)" || SSH_STATUS=$?
+if [[ "$SSH_STATUS" -ne 1 || "$SSH_RESULT" != *"Hi $GIT_USERNAME! You've successfully authenticated"* ]]; then
+    echo "[ERROR] GitHub SSH authentication did not confirm account $GIT_USERNAME."
+    echo "$SSH_RESULT"
+    exit 1
+fi
+echo "[INFO] GitHub SSH authentication verified for $GIT_USERNAME."
 
 # ------------------------------------------------------------
 # 10. Verify configuration
