@@ -6,3 +6,6 @@
 # Local GitHub ARC App private keys
 /mydome-k3s-arc.*.private-key.pem
 .githubapikey
+
+# Issued device certificates and unencrypted private keys
+certificates_tmp/
