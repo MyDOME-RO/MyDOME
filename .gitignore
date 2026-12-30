@@ -6,3 +6,6 @@
 # Local GitHub ARC App private keys
 /mydome-k3s-arc.*.private-key.pem
 .githubapikey
+/k3s.yaml
+# MyDOME local Python environment
+/.venv/
